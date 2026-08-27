@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولّد هيكل المشروع — boim studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root{
+    /* dark (default) — cool blue-slate palette */
+    --bg: #0a0d13;
+    --panel: #10141c;
+    --panel-2: #131824;
+    --line: #232a38;
+    --line-soft: #1b212c;
+    --text: #e7ebf2;
+    --text-dim: #8e99ac;
+    --text-faint: #57606f;
+    --accent: #5b93f5;
+    --accent-strong:#4a7ef0;
+    --accent-soft: rgba(91,147,245,0.14);
+    --accent-ink: #08101f;
+    --amber: #e3b567;
+    --amber-soft: rgba(227,181,103,0.12);
+    --radius: 14px;
+    --radius-sm: 9px;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --sans: 'IBM Plex Sans Arabic', 'Tajawal', sans-serif;
+    --finder-bar: #171c26;
+    --finder-body: #0d1119;
+    --finder-side: #10141c;
+    --finder-row-hover: #171d28;
+    --folder-a: #6db3ff;
+    --folder-b: #3f7fe0;
+    --shadow: 0 20px 40px -25px rgba(0,0,0,0.7);
+  }
+  html[data-theme="light"]{
+    --bg: #eef2f8;
+    --panel: #f7f9fd;
+    --panel-2: #ffffff;
+    --line: #d9e0ea;
+    --line-soft: #e4e9f1;
+    --text: #1c2430;
+    --text-dim: #5b6675;
+    --text-faint: #8993a3;
+    --accent: #2f6fed;
+    --accent-strong:#1f5adb;
+    --accent-soft: rgba(47,111,237,0.1);
+    --accent-ink: #ffffff;
+    --amber: #a9720f;
+    --amber-soft: rgba(169,114,15,0.1);
+    --finder-bar: #e7ecf3;
+    --finder-body: #ffffff;
+    --finder-side: #eef1f6;
+    --finder-row-hover: #eef3fb;
+    --folder-a: #8fc3ff;
+    --folder-b: #4a8bf0;
+    --shadow: 0 20px 40px -28px rgba(30,50,90,0.25);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);transition:background .25s ease;}
+  body{
+    font-family:var(--sans);
+    color:var(--text);
+    padding:48px 20px 80px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1000px;margin:0 auto;}
+
+  .top-row{display:flex;justify-content:flex-end;margin-bottom:4px;}
+  .theme-toggle{
+    display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:20px;padding:5px;cursor:pointer;
+  }
+  .theme-toggle button{
+    border:none;background:transparent;color:var(--text-faint);width:30px;height:30px;border-radius:16px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s ease;
+  }
+  .theme-toggle button.active{background:var(--accent);color:var(--accent-ink);}
+  .theme-toggle svg{width:15px;height:15px;}
+
+  .eyebrow-row{display:flex;align-items:center;gap:10px;justify-content:center;margin:8px 0 18px;}
+  .eyebrow-num{
+    font-family:var(--mono);
+    font-size:12px;color:var(--accent);
+    border:1px solid var(--accent-soft);
+    background:var(--accent-soft);
+    padding:3px 9px;border-radius:20px;letter-spacing:1px;
+  }
+  .eyebrow-line{height:1px;width:36px;background:var(--line);}
+  h1.title{
+    text-align:center;font-size:clamp(26px,3.2vw,34px);font-weight:700;
+    margin:14px 0 12px;letter-spacing:-0.01em;
+    background:linear-gradient(180deg, var(--text) 0%, var(--text-dim) 130%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  p.lede{
+    text-align:center;color:var(--text-dim);max-width:620px;margin:0 auto 18px;
+    font-size:15px;line-height:1.9;
+  }
+  .title-divider{
+    width:64px;height:3px;margin:0 auto 40px;border-radius:3px;
+    background:linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity:.6;
+  }
+
+  @keyframes rise{
+    from{opacity:0; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  .card{
+    background:linear-gradient(180deg,var(--panel) 0%, var(--panel-2) 100%);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:28px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.02), var(--shadow);
+    animation: rise .5s ease both;
+    transition: border-color .2s ease;
+  }
+  html[data-theme="light"] .card{ box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), var(--shadow); }
+  .card + .card{margin-top:20px;}
+  .card:nth-of-type(2){animation-delay:.06s;}
+  .card:nth-of-type(3){animation-delay:.12s;}
+  @media (prefers-reduced-motion: reduce){ .card{animation:none;} }
+
+  .field-grid{display:grid;grid-template-columns:1.3fr 0.8fr 1fr;gap:14px;}
+  .field{display:flex;flex-direction:column;gap:7px;position:relative;}
+  .field label{font-size:12.5px;color:var(--text-dim);display:flex;gap:5px;align-items:center;}
+  .field label b{color:var(--amber);font-weight:400;}
+  .field label small{color:var(--text-faint);font-weight:400;}
+  .field input{
+    background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);
+    padding:11px 13px;color:var(--text);font-size:14.5px;font-family:var(--sans);
+    outline:none;transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .field input::placeholder{color:var(--text-faint);}
+  .match-hint{
+    position:absolute; top:-1px; left:0; font-size:11px; color:var(--accent);
+    font-family:var(--mono);
+  }
+
+  .chips-label{font-size:12px;color:var(--text-faint);margin:22px 0 10px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;
+    background:var(--bg);border:1px solid var(--line);color:var(--text);
+    padding:7px 8px 7px 13px;border-radius:20px;font-size:13px;cursor:pointer;
+    transition:all .15s ease; user-select:none;
+  }
+  .chip:hover{border-color:var(--accent);}
+  .chip.is-active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;}
+  .chip .code{
+    font-family:var(--mono);font-size:10.5px;color:var(--text-faint);
+    background:var(--panel-2);border:1px solid var(--line);padding:2px 7px;border-radius:20px;
+  }
+  .chip.is-active .code{color:var(--accent-ink);background:rgba(255,255,255,0.18);border-color:transparent;}
+
+  .output-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px;}
+  .output-card{
+    background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);
+    padding:14px 14px 12px;display:flex;flex-direction:column;gap:12px;
+    transition:border-color .15s ease;
+  }
+  .output-card{transition:border-color .15s ease, transform .15s ease;}
+  .output-card:hover{border-color:var(--accent); transform:translateY(-2px);}
+  .output-card .row-top{display:flex;justify-content:space-between;align-items:center;}
+  .output-card .row-top span{font-size:12.5px;color:var(--text-dim);}
+  .status{font-size:10.5px;padding:2px 9px;border-radius:20px;font-family:var(--mono);}
+  .status.review{color:var(--amber);background:var(--amber-soft);}
+  .status.final{color:var(--accent);background:var(--accent-soft);}
+  .filename-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .filename{
+    font-family:var(--mono);direction:ltr;text-align:left;font-size:12.5px;
+    color:var(--text);word-break:break-all;line-height:1.5;
+  }
+  .copy-btn{
+    flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--text-dim);
+    width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:all .15s ease;
+  }
+  .copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .copy-btn.copied{border-color:var(--accent);color:var(--accent-ink);background:var(--accent);}
+  .copy-btn svg{width:15px;height:15px;}
+
+  .discipline-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:16px;flex-wrap:wrap;}
+  .discipline-head h3{margin:2px 0 4px;font-size:17px;}
+  .micro{font-size:11.5px;color:var(--text-faint);letter-spacing:.5px;}
+  .discipline-head p{margin:0;color:var(--text-dim);font-size:13px;max-width:480px;line-height:1.8;}
+
+  .discipline-groups{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  fieldset{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px;margin:0;}
+  legend{padding:0 8px;color:var(--text-dim);font-size:12.5px;}
+  .d-option{display:flex;align-items:center;gap:9px;padding:7px 2px;font-size:13.5px;cursor:pointer;}
+  .d-option input{display:none;}
+  .fake-check{
+    width:17px;height:17px;border-radius:5px;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+    transition:all .12s ease;
+  }
+  .fake-check svg{width:11px;height:11px;stroke:var(--accent-ink);opacity:0;transition:opacity .1s ease;}
+  .d-option input:checked + .fake-check{background:var(--accent);border-color:var(--accent);}
+  .d-option input:checked + .fake-check svg{opacity:1;}
+  .d-option .code{margin-inline-start:auto;font-family:var(--mono);font-size:11px;color:var(--text-faint);}
+  .d-option:hover .fake-check{border-color:var(--accent);}
+
+  .preview-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap;}
+  .preview-heading h3{margin:2px 0 4px;font-size:17px;}
+  .selection-count{
+    font-size:11.5px;color:var(--text-dim);background:var(--bg);border:1px solid var(--line);
+    padding:5px 12px;border-radius:20px;font-family:var(--mono);white-space:nowrap;
+  }
+  .download-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:16px;flex-wrap:wrap;}
+  .download-scale{font-size:13px;color:var(--text-dim);line-height:1.7;max-width:420px;}
+  .download-scale b{color:var(--text);font-family:var(--mono);}
+  .download-btn{
+    display:flex;align-items:center;gap:9px;background:var(--accent);color:var(--accent-ink);
+    border:none;border-radius:11px;padding:12px 20px;font-size:14.5px;font-weight:600;
+    cursor:pointer;transition:transform .1s ease, box-shadow .15s ease;font-family:var(--sans);
+    white-space:nowrap;
+  }
+  .download-btn:hover{box-shadow:0 8px 22px -8px var(--accent);}
+  .download-btn:active{transform:scale(0.97);}
+  .download-btn svg{width:17px;height:17px;}
+  .download-btn.is-loading{opacity:.7;cursor:progress;}
+
+  /* ---------- macOS Finder mock ---------- */
+  .finder{
+    background:var(--finder-body);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+    direction:ltr;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 30px 60px -35px rgba(0,0,0,0.8);
+  }
+  .finder-titlebar{
+    display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--finder-bar);
+    border-bottom:1px solid var(--line);
+  }
+  .traffic{display:flex;gap:7px;flex:0 0 auto;}
+  .traffic i{width:11.5px;height:11.5px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 0.5px rgba(0,0,0,0.15);}
+  .traffic .c1{background:#ff5f57;}.traffic .c2{background:#febc2e;}.traffic .c3{background:#28c840;}
+  .fw-nav{display:flex;gap:2px;flex:0 0 auto;}
+  .fw-nav button{
+    width:24px;height:24px;border:none;background:transparent;color:var(--text-faint);
+    display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:default;
+  }
+  .fw-nav svg{width:13px;height:13px;}
+  .fw-crumb{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:5px;
+    font-size:12.5px;color:var(--text-dim);overflow:hidden;white-space:nowrap;
+  }
+  .fw-crumb .seg{font-family:var(--mono);}
+  .fw-crumb .sep{color:var(--text-faint);}
+  .fw-crumb .seg.current{color:var(--text);font-weight:600;}
+  .fw-tools{display:flex;align-items:center;gap:10px;flex:0 0 auto;color:var(--text-faint);}
+  .fw-tools .seg-view{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:7px;overflow:hidden;}
+  .fw-tools .seg-view span{padding:4px 7px;display:flex;}
+  .fw-tools .seg-view span.active{background:var(--accent);color:var(--accent-ink);}
+  .fw-tools svg{width:14px;height:14px;}
+  .collapse-btn{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text-dim);font-size:11.5px;cursor:pointer;
+    font-family:var(--sans);padding:5px 12px;border-radius:7px;transition:all .15s ease;flex:0 0 auto;
+  }
+  .collapse-btn:hover{color:var(--accent);border-color:var(--accent);}
+
+  .finder-columns{
+    display:flex;align-items:center;padding:6px 14px;background:var(--finder-bar);
+    border-bottom:1px solid var(--line);font-size:11px;color:var(--text-faint);font-family:var(--sans);
+  }
+  .col-name{flex:1;display:flex;align-items:center;gap:4px;padding-inline-start:34px;}
+  .col-name svg{width:9px;height:9px;}
+  .col-date{width:120px;flex:0 0 auto;display:none;}
+  .col-size{width:70px;flex:0 0 auto;display:none;text-align:right;}
+  .col-kind{width:110px;flex:0 0 auto;display:none;}
+  @media(min-width:640px){.col-date{display:block;} .col-kind{display:block;}}
+  @media(min-width:520px){.col-size{display:block;}}
+
+  .finder-body{display:flex;min-height:300px;}
+  .finder-side{
+    width:150px;flex:0 0 auto;background:var(--finder-side);border-inline-end:1px solid var(--line);
+    padding:12px 8px;font-size:12px;color:var(--text-faint);display:none;
+  }
+  @media(min-width:760px){.finder-side{display:block;}}
+  .finder-side small{display:block;font-size:10px;color:var(--text-faint);margin:12px 0 6px;letter-spacing:.4px;padding:0 6px;text-transform:uppercase;opacity:.7;}
+  .finder-side .s-item{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;}
+  .finder-side .s-item.active{background:var(--accent-soft);color:var(--accent);}
+  .finder-side svg{width:15px;height:15px;flex:0 0 auto;}
+
+  .tree{flex:1;overflow:auto;padding:4px 0;}
+  .frow{
+    display:flex;align-items:center;gap:6px;padding:4px 14px;cursor:default;font-size:12.8px;
+    border-radius:0;
+  }
+  .frow:hover{background:var(--finder-row-hover);}
+  .frow .indent{flex:0 0 auto;display:flex;align-items:center;}
+  .frow .twisty{
+    width:12px;height:12px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    color:var(--text-faint);cursor:pointer;transition:transform .12s ease;
+  }
+  .frow .twisty.open{transform:rotate(90deg);}
+  .frow .twisty svg{width:9px;height:9px;}
+  .frow .icon{width:17px;height:17px;flex:0 0 auto;margin-inline-start:2px;}
+  .frow .fname{
+    flex:1;font-family:var(--mono);color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .frow.is-file .fname{color:var(--text);}
+  .fname .ar-tag{
+    font-family:var(--sans);color:var(--text-faint);font-size:12px;
+  }
+  .frow:hover .fname .ar-tag{color:var(--accent);}
+  .frow .fdate,.frow .fsize,.frow .fkind{color:var(--text-faint);font-size:11.5px;flex:0 0 auto;}
+  .frow .fdate{width:120px;display:none;}
+  .frow .fsize{width:70px;display:none;text-align:right;}
+  .frow .fkind{width:110px;display:none;}
+  @media(min-width:640px){.frow .fdate{display:block;} .frow .fkind{display:block;}}
+  @media(min-width:520px){.frow .fsize{display:block;}}
+
+  .foot-note{text-align:center;color:var(--text-faint);font-size:12px;margin-top:22px;line-height:1.8;}
+
+  @media (max-width:760px){
+    .field-grid{grid-template-columns:1fr;}
+    .output-grid{grid-template-columns:1fr;}
+    .discipline-groups{grid-template-columns:1fr;}
+    .card{padding:18px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top-row">
+    <div class="theme-toggle" role="group" aria-label="تبديل المظهر">
+      <button type="button" id="theme-dark" aria-label="الوضع الغامق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+      </button>
+      <button type="button" id="theme-light" aria-label="الوضع الفاتح">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <h1 class="title">نظام تسمية الملفات وتنظيمها</h1>
+  <p class="lede">مولّد الملفات للمشروع يتعامل مع العربية والإنجليزية، فقط بكتابة اسم المشروع ونوعه، يقوم بتنظيم جميع الملفات لك وترتيب المسميات لتكون جاهزة للتحميل بضغطة زر</p>
+  <div class="title-divider"></div>
+
+  <div class="card">
+    <div class="field-grid">
+      <div class="field">
+        <label>اسم المشروع <b>*</b></label>
+        <input id="f-name" placeholder="مثال: لا إشارة" value="عرض بيئات التطوع">
+      </div>
+      <div class="field">
+        <label>رقم الحلقة أو الجزء <small>اختياري</small></label>
+        <input id="f-ep" inputmode="numeric" placeholder="02">
+      </div>
+      <div class="field">
+        <label>نوع العمل <small>اختياري</small></label>
+        <input id="f-type" placeholder="تحريك، مونتاج، SFX…">
+        <span class="match-hint" id="match-hint" style="display:none"></span>
+      </div>
+    </div>
+
+    <div class="chips-label">أنواع شائعة</div>
+    <div class="chips" id="chips"></div>
+
+    <div class="output-grid">
+      <article class="output-card">
+        <div class="row-top"><span>مراجعة داخلية</span><span class="status review">قيد المراجعة</span></div>
+        <div class="filename-row">
+          <span class="filename" id="out-ir">IR_...</span>
+          <button class="copy-btn" data-target="out-ir" aria-label="نسخ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+          </button>
+        </div>
+      </article>
+      <article class="output-card">
+        <div class="row-top"><span>مراجعة العميل</span><span class="status review">قيد المراجعة</span></div>
+        <div class="filename-row">
+          <span class="filename" id="out-cr">CR_...</span>
+          <button class="copy-btn" data-target="out-cr" aria-label="نسخ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+          </button>
+        </div>
+      </article>
+      <article class="output-card">
+        <div class="row-top"><span>النسخة النهائية</span><span class="status final">معتمدة</span></div>
+        <div class="filename-row">
+          <span class="filename" id="out-final">Final...</span>
+          <button class="copy-btn" data-target="out-final" aria-label="نسخ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+          </button>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="discipline-head">
+      <div>
+        <div class="micro">التخصصات</div>
+        <h3>اختر ما يحتاجه المشروع</h3>
+      </div>
+      <p>الاختيار يغيّر المجلدات فقط، ولا يضع أكثر من رمز داخل اسم الملف. عدم اختيار شيء يعني تنزيل الهيكل كاملًا.</p>
+    </div>
+    <div class="discipline-groups" id="discipline-groups"></div>
+  </div>
+
+  <div class="card">
+    <div class="preview-heading">
+      <div>
+        <div class="micro">معاينة فورية للملفات</div>
+        <h3>هذا ما سيتم تحميله على جهازك</h3>
+      </div>
+      <span class="selection-count" id="selection-count">الهيكل الكامل</span>
+    </div>
+
+    <div class="download-actions">
+      <p class="download-scale" id="download-scale"></p>
+      <button class="download-btn" id="download-btn">
+        <span>تحميل هيكل المشروع</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>
+      </button>
+    </div>
+
+    <div class="finder">
+      <div class="finder-titlebar">
+        <span class="traffic"><i class="c1"></i><i class="c2"></i><i class="c3"></i></span>
+        <span class="fw-nav">
+          <button disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+          <button disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></button>
+        </span>
+        <span class="fw-crumb" id="fw-crumb"></span>
+        <span class="fw-tools">
+          <span class="seg-view">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg></span>
+            <span class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"></path><path d="M3 12h.01"></path><path d="M3 19h.01"></path><path d="M8 5h13"></path><path d="M8 12h13"></path><path d="M8 19h13"></path></svg></span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path><path d="M15 3v18"></path></svg></span>
+          </span>
+        </span>
+        <button class="collapse-btn" id="collapse-btn">طيّ الكل</button>
+      </div>
+      <div class="finder-columns">
+        <span class="col-name">الاسم <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span>
+        <span class="col-date">تاريخ التعديل</span>
+        <span class="col-size">الحجم</span>
+        <span class="col-kind">النوع</span>
+      </div>
+      <div class="finder-body">
+        <aside class="finder-side">
+          <small>المفضلة</small>
+          <span class="s-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"></path><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"></path><circle cx="12" cy="9" r="2"></circle><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"></path><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"></path><path d="M9.5 18h5"></path><path d="m8 22 4-11 4 11"></path></svg>
+            AirDrop
+          </span>
+          <span class="s-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M10 4v4"></path><path d="M2 8h20"></path></svg>
+            التطبيقات
+          </span>
+          <span class="s-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg>
+            سطح المكتب
+          </span>
+          <span class="s-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8"></path><path d="m8 12 4 4 4-4"></path></svg>
+            التنزيلات
+          </span>
+          <span class="s-item active">
+            <svg viewBox="0 0 24 24" fill="url(#gradFolderSide)" stroke="none"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>
+            boim studio
+          </span>
+          <small>المواقع</small>
+          <span class="s-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>
+            iCloud Drive
+          </span>
+          <span class="s-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect></svg>
+            After Effects
+          </span>
+        </aside>
+        <div class="tree" id="tree"></div>
+      </div>
+    </div>
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <linearGradient id="gradFolderSide" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--folder-a)"></stop>
+          <stop offset="100%" stop-color="var(--folder-b)"></stop>
+        </linearGradient>
+        <linearGradient id="gradFolder" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--folder-a)"></stop>
+          <stop offset="100%" stop-color="var(--folder-b)"></stop>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+
+  <p class="foot-note">هذه معاينة تفاعلية مبنية محليًا داخل المتصفح — التحميل ينشئ أرشيف ZIP فعلي يطابق الشجرة المعروضة بالضبط.</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var TYPE_SUGGESTIONS = [
+    {label:"تصميم", code:"DSN"},{label:"رسم", code:"ILL"},{label:"ستوري بورد", code:"SB"},
+    {label:"أنيماتيك", code:"ANT"},{label:"تحريك", code:"ANI"},{label:"كومبوزتنج", code:"CMP"},
+    {label:"ثلاثي الأبعاد", code:"3D"},{label:"موشن جرافيك", code:"MG"},{label:"ذكاء اصطناعي", code:"AI"},
+    {label:"رندر", code:"RND"},{label:"مؤثرات بصرية", code:"VFX"},{label:"مؤثرات صوتية", code:"SFX"},
+    {label:"مونتاج", code:"EDT"},{label:"تصحيح ألوان", code:"CLR"}
+  ];
+
+  var DISCIPLINE_GROUPS = [
+    {title:"ما قبل الإنتاج", items:[
+      {label:"ستوري بورد", code:"SB"},{label:"تصميم شخصيات", code:"CHR"},
+      {label:"خلفيات", code:"BG"},{label:"تصميم", code:"DSN"}
+    ]},
+    {title:"الإنتاج", items:[
+      {label:"رسم", code:"ILL"},{label:"أنيماتيك", code:"ANT"},{label:"تحريك", code:"ANI"},
+      {label:"ثلاثي الأبعاد", code:"3D"},{label:"ذكاء اصطناعي", code:"AI"},{label:"مؤثرات بصرية", code:"VFX"}
+    ]},
+    {title:"ما بعد الإنتاج", items:[
+      {label:"كومبوزتنج", code:"CMP"},{label:"مونتاج", code:"EDT"},{label:"مؤثرات صوتية", code:"SFX"}
+    ]}
+  ];
+
+  var DISCIPLINE_FOLDERS = {
+    SB:  [["02 Files...","Ps - Boards"]],
+    CHR: [["01 Assets","References"], ["02 Files...","Ai - Frames"]],
+    BG:  [["01 Assets","Textures"], ["02 Files...","Ps - Frames"]],
+    DSN: [["01 Assets","Images"], ["02 Files...","Pro - Frames"]],
+    ILL: [["02 Files...","Ps - Frames"]],
+    ANT: [["01 Assets","Videos"], ["02 Files...","Pr - Project"]],
+    ANI: [["03 Ae - Collect","Footage"]],
+    "3D":[["01 Assets","3D","3D Models"], ["01 Assets","3D","Textures"], ["02 Files...","C4D - Files"], ["02 Files...","Bl - Files"]],
+    AI:  [["02 Files...","AI_Generated","Images"], ["02 Files...","AI_Generated","Videos"], ["02 Files...","AI_Generated","Other"]],
+    VFX: [["03 Ae - Collect","Footage"]],
+    CMP: [["03 Ae - Collect","Footage"]],
+    EDT: [["02 Files...","Pr - Project"], ["02 Files...","Dr - Project"]],
+    SFX: [["01 Assets","Audio","Sound Effects"], ["02 Files...","Au - Session"], ["02 Files...","Lg - Session"]]
+  };
+
+  var FULL_FOLDERS = [
+    ["01 Assets","Script"],["01 Assets","Audio","Voice Over"],["01 Assets","Audio","Sound Effects"],
+    ["01 Assets","Images"],["01 Assets","Videos"],["01 Assets","Textures"],
+    ["01 Assets","3D","3D Models"],["01 Assets","3D","Textures"],["01 Assets","References"],
+    ["02 Files...","Ai - Frames"],["02 Files...","Ps - Frames"],["02 Files...","Ps - Boards"],
+    ["02 Files...","Pro - Frames"],["02 Files...","AI_Generated","Images"],["02 Files...","AI_Generated","Videos"],
+    ["02 Files...","AI_Generated","Voice Over"],["02 Files...","AI_Generated","Sound Effects"],
+    ["02 Files...","AI_Generated","3D Models"],["02 Files...","AI_Generated","Other"],
+    ["02 Files...","Pr - Project"],["02 Files...","Dr - Project"],["02 Files...","C4D - Files"],
+    ["02 Files...","Bl - Files"],["02 Files...","Au - Session"],["02 Files...","Pt - Session"],
+    ["02 Files...","Lg - Session"],["02 Files...","Ab - Session"],["03 Ae - Collect","Footage"]
+  ];
+
+  var CORE_FOLDERS = [ ["01 Assets","Script"], ["04 Export","Review"], ["04 Export","Final"] ];
+
+  var FOLDER_TR = {
+    "01 Assets": "الأصول",
+    "02 Files...": "الملفات",
+    "03 Ae - Collect": "تجميع أفتر إفكت",
+    "04 Export": "التصدير",
+    "Script": "السكربت",
+    "Audio": "الصوتيات",
+    "Voice Over": "التعليق الصوتي",
+    "Sound Effects": "المؤثرات الصوتية",
+    "Images": "الصور",
+    "Videos": "الفيديوهات",
+    "Textures": "الخامات",
+    "3D": "ثلاثي الأبعاد",
+    "3D Models": "نماذج ثلاثية الأبعاد",
+    "References": "المراجع",
+    "Review": "المراجعة",
+    "Final": "النهائي",
+    "Ai - Frames": "إطارات إليستريتور",
+    "Ps - Frames": "إطارات فوتوشوب",
+    "Ps - Boards": "لوحات فوتوشوب",
+    "Pro - Frames": "إطارات بروكرييت",
+    "AI_Generated": "بالذكاء الاصطناعي",
+    "Other": "أخرى",
+    "Pr - Project": "مشروع بريمير",
+    "Dr - Project": "مشروع دافينشي",
+    "C4D - Files": "ملفات سينما 4D",
+    "Bl - Files": "ملفات بلندر",
+    "Au - Session": "جلسة أوديشن",
+    "Pt - Session": "جلسة برو تولز",
+    "Lg - Session": "جلسة لوجيك",
+    "Ab - Session": "جلسة أبلتون",
+    "Footage": "اللقطات"
+  };
+
+  var FILE_ROLE_TR = {
+    ir: "مراجعة داخلية",
+    cr: "مراجعة العميل",
+    final: "نهائي معتمد"
+  };
+
+  var state = { name:"عرض بيئات التطوع", ep:"", type:"", selected:new Set(), closedPaths:new Set(), theme:"dark" };
+
+  var els = {};
+  ["f-name","f-ep","f-type","match-hint","chips","out-ir","out-cr","out-final",
+   "discipline-groups","selection-count","download-scale","download-btn",
+   "fw-crumb","tree","collapse-btn","theme-dark","theme-light"
+  ].forEach(function(id){ els[id] = document.getElementById(id); });
+
+  function slug(str){ return (str || "").trim().replace(/\s+/g,"_"); }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function activeTypeCode(){
+    var typed = state.type.trim().toLowerCase();
+    if(!typed) return null;
+    var found = TYPE_SUGGESTIONS.find(function(t){
+      return t.label === state.type.trim() || t.code.toLowerCase() === typed || t.label.indexOf(state.type.trim()) === 0;
+    });
+    return found ? found.code : null;
+  }
+
+  function baseName(){
+    var parts = [slug(state.name) || "Project"];
+    if(state.ep) parts.push("Epi"+state.ep.replace(/^0+/,'').padStart(2,'0'));
+    return parts.join("_");
+  }
+
+  function buildNames(){
+    var base = baseName();
+    var code = activeTypeCode();
+    var codeSuffix = code ? "_"+code : "";
+    return {
+      ir: "IR_"+base+"_V01"+codeSuffix,
+      cr: "CR_"+base+"_V02"+codeSuffix,
+      final: base+codeSuffix+"_Final"
+    };
+  }
+
+  function renderChips(){
+    els["chips"].innerHTML = "";
+    TYPE_SUGGESTIONS.forEach(function(t){
+      var chip = document.createElement('button');
+      chip.type = "button";
+      chip.className = "chip" + (state.type.trim() === t.label ? " is-active" : "");
+      var span = document.createElement('span');
+      span.textContent = t.label;
+      var code = document.createElement('span');
+      code.className = "code"; code.textContent = t.code;
+      chip.appendChild(span); chip.appendChild(code);
+      chip.addEventListener('click', function(){
+        state.type = (state.type.trim() === t.label) ? "" : t.label;
+        els["f-type"].value = state.type;
+        update();
+      });
+      els["chips"].appendChild(chip);
+    });
+  }
+
+  function renderDisciplines(){
+    var wrap = els["discipline-groups"];
+    wrap.innerHTML = "";
+    DISCIPLINE_GROUPS.forEach(function(group){
+      var fs = document.createElement('fieldset');
+      var legend = document.createElement('legend'); legend.textContent = group.title;
+      fs.appendChild(legend);
+      group.items.forEach(function(item){
+        var label = document.createElement('label'); label.className = "d-option";
+        var input = document.createElement('input'); input.type = "checkbox";
+        input.checked = state.selected.has(item.code);
+        input.addEventListener('change', function(){
+          if(input.checked) state.selected.add(item.code); else state.selected.delete(item.code);
+          update();
+        });
+        label.appendChild(input);
+        var fake = document.createElement('span'); fake.className = "fake-check";
+        fake.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>';
+        label.appendChild(fake);
+        var span = document.createElement('span'); span.textContent = item.label; label.appendChild(span);
+        var codeSpan = document.createElement('span'); codeSpan.className = "code"; codeSpan.textContent = item.code;
+        label.appendChild(codeSpan);
+        fs.appendChild(label);
+      });
+      wrap.appendChild(fs);
+    });
+  }
+
+  function pathKey(path){ return path.join("/"); }
+
+  function computeFolders(){
+    var map = {};
+    CORE_FOLDERS.forEach(function(p){ map[pathKey(p)] = p; });
+    if(state.selected.size === 0){
+      FULL_FOLDERS.forEach(function(p){ map[pathKey(p)] = p; });
+    } else {
+      state.selected.forEach(function(code){
+        (DISCIPLINE_FOLDERS[code] || []).forEach(function(p){ map[pathKey(p)] = p; });
+      });
+    }
+    return Object.keys(map).map(function(k){ return map[k]; });
+  }
+
+  function buildTreeModel(){
+    var root = baseName();
+    var folders = computeFolders();
+    var names = buildNames();
+    var tree = { name: root, type:'folder', path:[], children: [] };
+
+    function insert(pathParts){
+      var node = tree; var cur = [];
+      pathParts.forEach(function(part){
+        cur = cur.concat([part]);
+        var existing = node.children.find(function(c){ return c.type==='folder' && c.name===part; });
+        if(!existing){
+          existing = { name: part, type:'folder', path: cur.slice(), children: [] };
+          node.children.push(existing);
+        }
+        node = existing;
+      });
+      return node;
+    }
+
+    folders.forEach(function(p){ insert(p); });
+
+    var reviewNode = insert(["04 Export","Review"]);
+    reviewNode.children.push({name:names.ir, type:'file', role:'ir', path: reviewNode.path.concat([names.ir])});
+    reviewNode.children.push({name:names.cr, type:'file', role:'cr', path: reviewNode.path.concat([names.cr])});
+    var finalNode = insert(["04 Export","Final"]);
+    finalNode.children.push({name:names.final, type:'file', role:'final', path: finalNode.path.concat([names.final])});
+
+    function sortNode(n){
+      if(n.type!=='folder') return;
+      n.children.sort(function(a,b){
+        if(a.type!==b.type) return a.type==='folder' ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+      n.children.forEach(sortNode);
+    }
+    sortNode(tree);
+    return tree;
+  }
+
+  function countNodes(tree){
+    var folders=0, files=0;
+    function walk(n){
+      if(n.type==='folder'){ if(n!==tree) folders++; n.children.forEach(walk); }
+      else files++;
+    }
+    walk(tree);
+    return {folders:folders, files:files};
+  }
+
+  function collectFolderKeys(tree){
+    var keys = [];
+    function walk(n){
+      if(n.type==='folder'){
+        if(n!==tree) keys.push(pathKey(n.path));
+        n.children.forEach(walk);
+      }
+    }
+    walk(tree);
+    return keys;
+  }
+
+  var folderIconSeq = 0;
+  function buildFolderSvg(){
+    var gid = "gf-" + (folderIconSeq++);
+    return '<svg class="icon" viewBox="0 0 24 24"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0%" stop-color="var(--folder-a)"/><stop offset="100%" stop-color="var(--folder-b)"/></linearGradient></defs>'+
+    '<path fill="url(#'+gid+')" d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
+  }
+
+  var FILE_SVG =
+    '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-faint)">'+
+    '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path>'+
+    '<path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M9 13h6"></path><path d="M9 17h6"></path></svg>';
+
+  var CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>';
+
+  function renderTree(tree){
+    els["tree"].innerHTML = "";
+
+    // breadcrumb
+    els["fw-crumb"].innerHTML = '<span class="seg current">' + tree.name + '</span>';
+
+    function renderNode(node, depth, container){
+      var row = document.createElement('div');
+      row.className = "frow" + (node.type==='file' ? " is-file" : "");
+
+      var indent = document.createElement('span');
+      indent.className = "indent";
+      indent.style.width = (depth * 20) + "px";
+      row.appendChild(indent);
+
+      var twisty = document.createElement('span');
+      var nodeKey = node.type==='folder' && node!==tree ? pathKey(node.path) : null;
+      var isClosed = nodeKey && state.closedPaths.has(nodeKey);
+      twisty.className = "twisty" + (node.type==='folder' && node.children.length && !isClosed ? " open" : "");
+      if(node.type==='folder' && node.children.length){
+        twisty.innerHTML = CHEVRON;
+        twisty.addEventListener('click', function(){
+          if(nodeKey){
+            if(state.closedPaths.has(nodeKey)) state.closedPaths.delete(nodeKey);
+            else state.closedPaths.add(nodeKey);
+          }
+          update();
+        });
+      }
+      row.appendChild(twisty);
+
+      var iconWrap = document.createElement('span');
+      iconWrap.innerHTML = node.type==='folder' ? buildFolderSvg() : FILE_SVG;
+      row.appendChild(iconWrap.firstChild);
+
+      var nameSpan = document.createElement('span');
+      nameSpan.className = "fname";
+      var arTag = node.type==='folder' ? FOLDER_TR[node.name] : (node.role ? FILE_ROLE_TR[node.role] : null);
+      if(arTag){
+        nameSpan.innerHTML = escapeHtml(node.name) + '<span class="ar-tag"> | ' + escapeHtml(arTag) + '</span>';
+        nameSpan.title = node.name + ' | ' + arTag;
+      } else {
+        nameSpan.textContent = node.name;
+        nameSpan.title = node.name;
+      }
+      row.appendChild(nameSpan);
+
+      var dateSpan = document.createElement('span');
+      dateSpan.className = "fdate"; dateSpan.textContent = "اليوم، الآن";
+      row.appendChild(dateSpan);
+
+      var sizeSpan = document.createElement('span');
+      sizeSpan.className = "fsize"; sizeSpan.textContent = node.type==='folder' ? "--" : "٠ بايت";
+      row.appendChild(sizeSpan);
+
+      var kindSpan = document.createElement('span');
+      kindSpan.className = "fkind"; kindSpan.textContent = node.type==='folder' ? "مجلد" : "مستند";
+      row.appendChild(kindSpan);
+
+      container.appendChild(row);
+
+      if(node.type==='folder' && node.children.length && !isClosed){
+        node.children.forEach(function(child){ renderNode(child, depth+1, container); });
+      }
+    }
+
+    tree.children.forEach(function(child){ renderNode(child, 0, els["tree"]); });
+  }
+
+  function copyText(text, btn){
+    var doCopy = function(){
+      var original = btn.innerHTML;
+      btn.classList.add('copied');
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>';
+      setTimeout(function(){
+        btn.classList.remove('copied');
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>';
+      }, 1200);
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(doCopy).catch(function(){ fallbackCopy(text); doCopy(); });
+    } else { fallbackCopy(text); doCopy(); }
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+  }
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var target = document.getElementById(btn.getAttribute('data-target'));
+      copyText(target.textContent, btn);
+    });
+  });
+
+  function downloadZip(){
+    var tree = buildTreeModel();
+    var zip = new JSZip();
+    var root = zip.folder(tree.name);
+    function walk(node, zfolder){
+      node.children.forEach(function(child){
+        if(child.type==='folder') walk(child, zfolder.folder(child.name));
+        else zfolder.file(child.name + ".txt", "");
+      });
+    }
+    walk(tree, root);
+    els["download-btn"].classList.add('is-loading');
+    zip.generateAsync({type:"blob"}).then(function(blob){
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = tree.name + ".zip";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      els["download-btn"].classList.remove('is-loading');
+    });
+  }
+  els["download-btn"].addEventListener('click', downloadZip);
+
+  els["collapse-btn"].addEventListener('click', function(){
+    var tree = buildTreeModel();
+    var allKeys = collectFolderKeys(tree);
+    var allClosed = allKeys.length > 0 && allKeys.every(function(k){ return state.closedPaths.has(k); });
+    if(allClosed){ state.closedPaths = new Set(); }
+    else { state.closedPaths = new Set(allKeys); }
+    update();
+  });
+
+  els["f-name"].addEventListener('input', function(){ state.name = els["f-name"].value; update(); });
+  els["f-ep"].addEventListener('input', function(){ state.ep = els["f-ep"].value.replace(/[^0-9]/g,''); els["f-ep"].value = state.ep; update(); });
+  els["f-type"].addEventListener('input', function(){ state.type = els["f-type"].value; update(); });
+
+  function setTheme(theme){
+    state.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    els["theme-dark"].classList.toggle('active', theme==='dark');
+    els["theme-light"].classList.toggle('active', theme==='light');
+  }
+  els["theme-dark"].addEventListener('click', function(){ setTheme('dark'); });
+  els["theme-light"].addEventListener('click', function(){ setTheme('light'); });
+
+  function update(){
+    var names = buildNames();
+    els["out-ir"].textContent = names.ir;
+    els["out-cr"].textContent = names.cr;
+    els["out-final"].textContent = names.final;
+
+    var code = activeTypeCode();
+    if(code){ els["match-hint"].style.display = "block"; els["match-hint"].textContent = "تمت المطابقة: " + code; }
+    else { els["match-hint"].style.display = "none"; }
+
+    renderChips();
+
+    var tree = buildTreeModel();
+    renderTree(tree);
+
+    var counts = countNodes(tree);
+    els["download-scale"].innerHTML = '<b>'+counts.folders+'</b> مجلدًا و<b>'+counts.files+'</b> ملفات فارغة. الملفات صفرية الحجم، موضوعة لتدلّك على شكل الاسم الصحيح داخل كل مجلد.';
+    els["selection-count"].textContent = state.selected.size ? (state.selected.size + " تخصصات محدَّدة") : "الهيكل الكامل";
+
+    var allKeys = collectFolderKeys(tree);
+    var allClosed = allKeys.length > 0 && allKeys.every(function(k){ return state.closedPaths.has(k); });
+    els["collapse-btn"].textContent = allClosed ? "فتح الكل" : "طيّ الكل";
+  }
+
+  setTheme('dark');
+  renderDisciplines();
+  update();
+})();
+</script>
+</body>
+</html>
