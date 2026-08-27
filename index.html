@@ -529,7 +529,7 @@
     SB:  [["02 Files...","Ps - Boards"]],
     CHR: [["01 Assets","References"], ["02 Files...","Ai - Frames"]],
     BG:  [["01 Assets","Textures"], ["02 Files...","Ps - Frames"]],
-    DSN: [["01 Assets","Images"], ["02 Files...","Pro - Frames"]],
+    DSN: [["01 Assets","Images"], ["01 Assets","Textures"], ["01 Assets","References"], ["02 Files...","Ai - Frames"], ["02 Files...","Ps - Frames"], ["02 Files...","Id - Files"]],
     ILL: [["02 Files...","Ps - Frames"]],
     ANT: [["01 Assets","Videos"], ["02 Files...","Pr - Project"]],
     ANI: [["03 Ae - Collect","Footage"]],
@@ -546,7 +546,7 @@
     ["01 Assets","Images"],["01 Assets","Videos"],["01 Assets","Textures"],
     ["01 Assets","3D","3D Models"],["01 Assets","3D","Textures"],["01 Assets","References"],
     ["02 Files...","Ai - Frames"],["02 Files...","Ps - Frames"],["02 Files...","Ps - Boards"],
-    ["02 Files...","Pro - Frames"],["02 Files...","AI_Generated","Images"],["02 Files...","AI_Generated","Videos"],
+    ["02 Files...","Pro - Frames"],["02 Files...","Id - Files"],["02 Files...","AI_Generated","Images"],["02 Files...","AI_Generated","Videos"],
     ["02 Files...","AI_Generated","Voice Over"],["02 Files...","AI_Generated","Sound Effects"],
     ["02 Files...","AI_Generated","3D Models"],["02 Files...","AI_Generated","Other"],
     ["02 Files...","Pr - Project"],["02 Files...","Dr - Project"],["02 Files...","C4D - Files"],
@@ -577,6 +577,7 @@
     "Ps - Frames": "إطارات فوتوشوب",
     "Ps - Boards": "لوحات فوتوشوب",
     "Pro - Frames": "إطارات بروكرييت",
+    "Id - Files": "ملفات إنديزاين",
     "AI_Generated": "بالذكاء الاصطناعي",
     "Other": "أخرى",
     "Pr - Project": "مشروع بريمير",
@@ -763,16 +764,12 @@
     return keys;
   }
 
-  var folderIconSeq = 0;
-  function buildFolderSvg(){
-    var gid = "gf-" + (folderIconSeq++);
-    return '<svg class="icon" viewBox="0 0 24 24"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'+
-    '<stop offset="0%" stop-color="var(--folder-a)"/><stop offset="100%" stop-color="var(--folder-b)"/></linearGradient></defs>'+
-    '<path fill="url(#'+gid+')" d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
-  }
+  var TREE_FOLDER_SVG =
+    '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color:var(--folder-b)">'+
+    '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>';
 
   var FILE_SVG =
-    '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-faint)">'+
+    '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-faint)">'+
     '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path>'+
     '<path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M9 13h6"></path><path d="M9 17h6"></path></svg>';
 
@@ -810,7 +807,7 @@
       row.appendChild(twisty);
 
       var iconWrap = document.createElement('span');
-      iconWrap.innerHTML = node.type==='folder' ? buildFolderSvg() : FILE_SVG;
+      iconWrap.innerHTML = node.type==='folder' ? TREE_FOLDER_SVG : FILE_SVG;
       row.appendChild(iconWrap.firstChild);
 
       var nameSpan = document.createElement('span');
@@ -875,14 +872,19 @@
     });
   });
 
+  function bilingualLabel(node){
+    var ar = node.type==='folder' ? FOLDER_TR[node.name] : (node.role ? FILE_ROLE_TR[node.role] : null);
+    return ar ? (node.name + " | " + ar) : node.name;
+  }
+
   function downloadZip(){
     var tree = buildTreeModel();
     var zip = new JSZip();
     var root = zip.folder(tree.name);
     function walk(node, zfolder){
       node.children.forEach(function(child){
-        if(child.type==='folder') walk(child, zfolder.folder(child.name));
-        else zfolder.file(child.name + ".txt", "");
+        if(child.type==='folder') walk(child, zfolder.folder(bilingualLabel(child)));
+        else zfolder.file(bilingualLabel(child) + ".txt", "");
       });
     }
     walk(tree, root);
